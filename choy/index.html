@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#030718">
+<title>To Choy: Merry Christmas</title>
+<meta name="description" content="A little Christmas magic for Choy.">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="To Choy: Merry Christmas">
+<meta property="og:description" content="A little Christmas magic for you.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kavenzxz10-beep.github.io/winter-glass/choy/">
+<meta property="og:image" content="https://kavenzxz10-beep.github.io/winter-glass/choy/winter.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="To Choy: Merry Christmas">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23a3dcff' d='M16 0l4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+html,body{background:#030718;color:#ebf6ff;margin:0;width:100%;height:100%;overflow:hidden}
+body{font:14px/1.65 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#night,#simple{position:absolute;inset:0;display:block;touch-action:none;width:100%;height:100%;cursor:grab}
+#night:active,#simple:active{cursor:grabbing}
+#startMusic{position:fixed;z-index:4;right:max(18px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));display:flex;gap:8px;width:auto;height:40px;padding:0 15px;background:#06112e5c;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #c1def74d;border-radius:24px;letter-spacing:.08em;font:400 13px system-ui,sans-serif;color:#f2f9ff;animation:arrive .6s ease-out both;touch-action:manipulation}
+#startMusic svg{width:16px;height:16px}
+#startMusic:hover,#startMusic:focus-visible{border-color:#f4faffab;background:#10294c99}
+@keyframes arrive{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion: reduce){#startMusic{animation:none}}
+#startMusic:not([hidden])~#actions{top:calc(max(20px,env(safe-area-inset-top)) + 45px)}
+#startMusic:not([hidden])~#actions #music{display:none}
+#actions:not(.reveal):not(:focus-within){pointer-events:none}
+#actions{position:fixed;z-index:3;display:flex;align-items:center;gap:3px;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));opacity:0;transition:opacity .65s}
+#actions.reveal,#actions:focus-within{opacity:1;transition-duration:.17s}
+button{background:transparent;color:#e0edffe0;display:grid;place-items:center;cursor:pointer;border:0;padding:10px;height:43px;width:43px;border-radius:50%;outline-offset:2px;transition:background .2s,color .2s;filter:drop-shadow(0 1px 5px #081633)}
+button:hover,button:focus-visible{background:#bddfff24;color:white;outline:1px solid #e0efff80}
+button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#play[aria-pressed="false"] .on,#play[aria-pressed="true"] .off,#music[aria-pressed="true"] .off,#music[aria-pressed="false"] .on{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="night" aria-label="To Choy: Merry Christmas — 五角星从雪湖升起，用银蓝色星尘画出一棵圣诞树。拖动可旋转，按 R 重播，M 开关配乐，空格暂停。"></canvas>
+<button id="startMusic" hidden>
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 17V5l12-3v13M9 9l12-3"/><ellipse cx="5.5" cy="18" rx="3.5" ry="3" fill="currentColor"/><ellipse cx="17.5" cy="15.5" rx="3.5" ry="3" fill="currentColor"/></svg>
+  <span>轻触开启音乐</span>
+</button>
+<nav id="actions" aria-label="播放控制">
+  <button id="music" aria-label="开启配乐" title="开启配乐 (M)" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m-5 0 5-5"/><path class="on" d="M16 8q3 4 0 8M19 5q6 7 0 14"/></svg>
+  </button>
+  <button id="play" aria-label="暂停" title="暂停 (空格)" aria-pressed="true">
+    <svg viewBox="0 0 24 24"><path class="on" stroke-width="2.6" d="M8 5v14m8-14v14"/><path class="off" d="m7 4 13 8-13 8Z"/></svg>
+  </button>
+  <button id="again" aria-label="从头重播" title="从头重播 (R)">
+    <svg viewBox="0 0 24 24"><path d="M3.6 8.4A9 9 0 1 1 3 14M3.5 3.4v5.4h5.4"/></svg>
+  </button>
+</nav>
+<audio id="bells" loop preload="auto" playsinline webkit-playsinline src="../winter.mp3"></audio>
+<script>
+/* To Choy  ·  A winter sky
+   Scene coordinates run down from 0 to 1080. Tree height is normalized from base to tip. */
+'use strict';
+function createScene() {
+  const tau=2*Math.PI;
+  let seed=241226;
+  function rand(){
+    seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+    return (seed>>>0)/4294967296;
+  }
+  const range=(a,b)=>a+(b-a)*rand();
+  const norm=()=>rand()+rand()+rand()+rand()-2;
+  const pick=values=>values[Math.floor(rand()*values.length)];
+  const layers=[];
+  const common=`
+    uniform vec2 view;
+    uniform float time, scale, turn;
+    const float PI=3.14159265359;
+    const float TAU=6.28318530718;
+    float sq(float f){return f*f;}
+    float sat(float f){return clamp(f,0.,1.);}
+    float bell(float d){return exp(-d*d);}
+    mat2 rotate(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+    float extra(){return (view.y-1080.)*.46;}
+    vec2 screen(vec2 p){return (p-vec2(.0,540.+(view.y-1080.)*.04))/view*vec2(2.,-2.);}
+    float progress(){return sat((time-1.78)/5.73);}
+    float angle(){return (time-11.5)*.191 + turn;}
+    float radius(float h){return 369.*pow(max(.00001,1.-h),.84);}
+    vec3 spiral(float h){
+      float phase=TAU*(.315+5.94*h)+.38*turn+.042*max(0.,time-7.5);
+      float r=405.*pow(max(.0,1.-h),.855);
+      float z=sin(phase);
+      return vec3(r*cos(phase),864.-710.*h+.085*r*z,z);
+    }
+    vec3 starPosition(){
+      float first=sat(time/.78),second=sat((time-.78)/1.);
+      vec2 launch=mix(vec2(-172.,730.),vec2(-33.,773.),first);
+      launch.x+=13.*sin(first*PI);
+      launch.y-=101.*sin(first*PI);
+      launch=mix(launch,spiral(.0).xy,second);
+      launch.y-=177.*sin(second*PI);
+      return time<1.78?vec3(launch,.84):spiral(progress());
+    }
+  `;
+  const coord=`
+    out vec2 pos;
+    void main(){
+      vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+      pos=p*view*vec2(.5,-.5)+vec2(0.,540.+(view.y-1080.)*.04);
+      gl_Position=vec4(p,0.,1.);
+    }`;
+  function layer(name,mode,blend,vertices,vs,fs,count){
+    layers.push({name,mode,blend,vertices:new Float32Array(vertices||[]),
+      count:count||(vertices?vertices.length/8:3),vs:common+vs,fs:common+'\nout vec4 frag;\n'+fs});
+  }
+  // Rippling northern lights, distant haze, and watery reflections.
+  layer('sky','TRIANGLES','none',null,coord,`
+    in vec2 pos;
+    float hash21(vec2 p){
+      vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
+      a+=dot(a,a.yzx+33.33);
+      return fract((a.x+a.y)*a.z);
+    }
+    float noise2(vec2 p){
+      vec2 i=floor(p),f=fract(p);
+      f=f*f*(3.-2.*f);
+      return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),
+                 mix(hash21(i+vec2(0.,1.)),hash21(i+1.),f.x),f.y);
+    }
+    float fold(float x,float t){
+      return .45*noise2(vec2(5.*x,t))+.34*noise2(vec2(14.*x,t+.75))+
+        .14*noise2(vec2(35.*x,.93*t))+.07*noise2(vec2(72.*x,t+.8));
+    }
+    float glow(float d,float w){
+      return .31*bell((d+.032)/(w*2.15))+.55*bell(d/w)+.22*bell((d+.003)/(w*.39));
+    }
+    vec3 borealis(vec2 p,float t){
+      float x=p.x+.016*sin(7.*p.y+1.4+t);
+      float u=x+.039*sin(4.2*x+2.*t)+.078*p.y;
+      float f=fold(u,t+.3), sf=fold(u*1.32+2.5,t-.45);
+      float rib=noise2(vec2(u*83.+15.*f,t+4.5));
+      float filament=noise2(vec2(u*262.+17.*sf,t));
+      float plume=.72+.22*rib+.10*filament+.13*sin(u*21.-t*3.);
+      float left=bell((x-.165)/.176)*(1.-smoothstep(.31,.498,x));
+      float right=bell((x-.846)/.193)*smoothstep(.525,.74,x);
+      float la=.063+.135*smoothstep(.06,.36,x)-.038*sin(14.*u+1.5*t)+.152*(sf-.45);
+      float l2=la+.043+.022*cos(27.*u+3.*t);
+      float ra=.177+.074*cos((x-.807)*17.+.64*sin(t*2.))+.149*(f-.5)+.016*sin(35.*x+t*1.6);
+      float rb=.06+.083*cos((x-.826)*18.+.8*sin(2.*t-.9))+.20*(sf-.46);
+      float w1=.031+.023*sf,w2=.030+.018*f;
+      vec3 sea=vec3(.035,.73,.574), blue=vec3(.08,.36,.66), purple=vec3(.38,.22,.78);
+      vec3 col=left*(mix(sea,purple,smoothstep(.095,.32,x))*glow(p.y-la,w1)*.48+
+        mix(blue,purple,smoothstep(.14,.3,x))*glow(p.y-l2,.028)*.23);
+      col+=right*(sea*(.68*glow(p.y-ra,w1)+.17*glow(p.y-ra+.073+.025*sin(29.*u),w1*1.6))+
+        blue*.61*smoothstep(.75,.98,x)*glow(p.y-ra-.072-.04*sin(22.*u+.6),w2)+
+        vec3(.77,.235,.59)*.61*glow(p.y-rb,w2*1.2)+
+        mix(vec3(.36,.14,.60),vec3(.29,.45,.88),sf)*.48*glow(p.y-rb-.04-.043*sin(32.*u+2.*t),.034));
+      float streak=pow(.62*rib+.38*filament,6.);
+      col+=right*vec3(.33,.51,.69)*streak*(.65*bell((p.y-ra+.061)/.098)+.4*bell((p.y-rb+.07)/.10));
+      return col*plume;
+    }
+    void main(){
+      vec2 uv=vec2(pos.x/view.x+.5,(pos.y+extra())/view.y);
+      float water=(pos.y-722.)/(358.+view.y-1080.-extra());
+      float sy=(pos.y+extra())/(722.+extra()), t=.159*time;
+      vec3 c;
+      if(water<0.){
+        c=mix(vec3(.008,.014,.054),vec3(.052,.091,.176),pow(sat(sy),1.86));
+        c+=vec3(.032,.068,.086)*pow(sat(sy),10.);
+        if(sy<.82)c+=borealis(vec2(uv.x,sy*.67),t)*.838;
+        c+=vec3(.009,.012,.022)*noise2(uv*9.+t*.08);
+      }else{
+        float x=pos.x*.001;
+        float ripple=noise2(vec2(x*26.-t*.3,water*244.+t*.76));
+        float rough=noise2(vec2(x*22.,water*80.-t*.2));
+        float swell=noise2(vec2(x*7.,water*12.+.19*t));
+        float band=.008*ripple+.026*rough+.093*swell-.063;
+        c=mix(vec3(.042,.075,.136),vec3(.032,.058,.115),water);
+        c+=vec3(.051,.086,.103)*exp(-9.*water)+vec3(.016,.022,.029)*(swell+.24*ripple+.38*rough);
+        vec2 waterUV=vec2(.5+.9*(uv.x-.5)+.01*(rough-.5)+.038*(swell-.5),(.98-water)*.45+.044+band);
+        c+=borealis(waterUV,t)*(.20+.24*swell+.10*rough)*smoothstep(.06,.5,water);
+        c+=vec3(.07,.105,.16)*bell(pos.x/255.)*bell((pos.y-895.)/66.)*smoothstep(1.7,3.8,time)*(.43+.41*rough);
+        c+=vec3(.042,.065,.09)*exp(-abs(pos.y-722.)/2.4);
+      }
+      c*=1.0-.21*dot(uv-.5,uv-.5);
+      c+=(hash21(gl_FragCoord.xy)-.5)*.006;
+      frag=vec4(c,1.);
+    }
+  `);
+  // Faceted mountain ridges, placed relative to the horizon.
+  const mountain=[];
+  function tri(a,b,c,color){
+    for(const v of [a,b,c])mountain.push(v[0],v[1],0,0,...color,1);
+  }
+  for(const sign of [-1,1]){
+    for(let ridge=0;ridge<3;ridge++){
+      const n=12+ridge*3, base=711+ridge*5;
+      let prev=[.095*sign,711+ridge*5], foot=[.095*sign,base];
+      for(let j=1;j<=n;j++){
+        let p=j/n,x=(.095+.435*p)*sign;
+        let y=707-(sign===1?1:.83)*(1-.31*ridge)*
+              (23*p+52*Math.sin(1.9*p)+range(-16,22)*Math.min(1,p*2.8)+range(2,16)*Math.sin(j*2.1));
+        let next=[x,y], down=[x+sign*range(-.009,.017),base];
+        const baseCol=[[.088,.14,.226],[.058,.103,.166],[.039,.072,.126]][ridge];
+        const shade=s=>baseCol.map(c=>c*s);
+        tri(prev,next,foot,shade(range(.94,1.03)));
+        tri(next,down,foot,shade(range(.91,1.05)));
+        prev=next;foot=down;
+      }
+    }
+    for(const [i,j,k] of [[.258,694,.026],[.315,678,.038],[.346,694,.028],[.409,654,.054],[.463,677,.034]]){
+      let peak=[sign*(i+range(-.024,.013)),j+range(-7,12)];
+      let a=[peak[0]-k*sign,710], b=[peak[0]+k*.44*sign,704], c=[peak[0]+1.4*k*sign,711];
+      let cut=[peak[0]-.21*k*sign,695];
+      tri(peak,a,cut,[.125,.205,.293]);tri(a,cut,b,[.09,.158,.235]);
+      tri(b,cut,peak,[.073,.132,.204]);tri(b,peak,c,[.053,.091,.151]);
+    }
+  }
+  layer('mountains','TRIANGLES','none',mountain,`
+    layout(location=0) in vec4 a;
+    layout(location=1) in vec4 b;
+    out vec3 color;
+    void main(){color=b.rgb;gl_Position=vec4(screen(vec2(a.x*view.x,a.y)),0.,1.);}`,
+    `in vec3 color;void main(){frag=vec4(color,1.);}`);
+
+  // Point data: angle, height, radial distance, type; brightness, core radius, phase, colour.
+  const dust=[], snow=[];
+  for(let i=0;i<355;i++){
+    let z=Math.pow(rand(),3);
+    (z<.45?dust:snow).push(rand(),rand(),z,-1,range(.22,.88),
+      i<110?range(.52,1.08):.78+z*2.1,range(0,tau),i<110?0:1);
+  }
+  // Concentric, slightly irregular wakes of the two landings and the six turns of light.
+  for(let ring=0;ring<7;ring++){
+    const t0=ring===0?.77:1.78+(ring-1)*.94;
+    for(let i=0;i<(ring===0?1400:2800);i++){
+      dust.push(range(0,tau),t0,norm()*10.,-2,range(.075,.66),range(.48,1.16),range(0,tau),ring);
+    }
+  }
+  // Each bough has radiating branches and shorter, curved side shoots.
+  function ice(h,r,a,lum,sz){
+    if(h<-.022||h>.986)return;
+    let k=rand(),tint=k<.016?1:k<.035?2:0;
+    dust.push(a,h,r,0,lum,sz,range(0,tau),tint);
+  }
+  for(let row=0;row<11;row++){
+    const y0=.015+row*.085, n=Math.floor(35-2.16*row), w=1-y0;
+    const offset=range(0,tau);
+    for(let j=0;j<n;j++){
+      const az=offset+tau*j/n+norm()*.065;
+      const tip=y0+norm()*.018, reach=range(.84,1.05);
+      const lean=range(-.21,.21),lum=range(.62,1.3);
+      for(let k=0;k<13;k++){
+        let d0=k/13, side=k%2?-1:1, bend=range(.066,.24)*side;
+        let cluster=range(.3,1.46);
+        for(let l=0;l<31;l++){
+          let q=rand(), d=d0+.17*q;
+          let r=(.24+.74*d+norm()*.049)*reach;
+          let h=tip+(.080+.015*w)*(1.-d)**2+.013*q+.010*Math.cos(d*5.)+norm()*.009;
+          let a=az+lean*d+bend*q+norm()*.043;
+          let f=rand()**3;
+          ice(h,r,a,(.089+f*.45)*lum*cluster,range(.39,.97));
+          if(rand()<.018)ice(h,r,a,range(.016,.048)*cluster,range(3.3,9.));
+        }
+      }
+    }
+  }
+  for(let i=0;i<28800;i++){
+    let h=1-Math.pow(rand(),.60), r=Math.sqrt(rand())*(.875+.18*Math.cos(73*h));
+    ice(h,r,rand()*tau,range(.043,.34),range(.37,1.06));
+  }
+  // Frost adhering to the undersides of the branch tiers, picked out in moonlight.
+  const resumeSeed=seed;
+  for(let j=0;j<11;j++){
+    let h0=.023+j*.084;
+    for(let i=0;i<Math.floor(3700*(1.-h0)+250);i++){
+      let u=rand()*tau, v=rand();
+      let wave=Math.sin(u*7.1+3*j)+.7*Math.sin(u*13+1.7*j);
+      let r=.66+v*.318+.034*wave;
+      let h=h0+.008*wave+.027*(1.-v)**2+norm()*.0052;
+      let a=(.55+.45*Math.cos(3.*u+j*27.))**3;
+      ice(h,r,u,range(.12,.65)*(.17+a),range(.38,.94));
+    }
+  }
+  seed=resumeSeed;
+  // Bright clusters are restricted to the outer branches. Each has its own pulse.
+  for(let i=0;i<545;i++){
+    const h=1-Math.pow(rand(),.66),r=range(.5,.956),a=rand()*tau;
+    let p=range(0,tau), s=rand();
+    for(let j=0;j<13;j++)ice(h+norm()*.0084,r+norm()*.037,a+norm()*.048,range(.205,.84),range(.45,1.28));
+    dust.push(a,h,r,1,range(.25,1.14),.99+1.34*s,p,i%9===0?1:0);
+  }
+  for(let i=0;i<4700;i++){
+    dust.push(Math.pow(rand(),1.4),norm()*3.,norm()*3.,2,range(.1,.83),range(.32,1.1),rand()*tau,i%113===0?1:0);
+  }
+  const sparkVS=`
+    layout(location=0) in vec4 a;
+    layout(location=1) in vec4 b;
+    out vec3 light;
+    out vec2 kind;
+    void main(){
+      float t=time,p=b.z,prog=progress(),sz=b.y,amp=b.x,star=.0;
+      vec3 col=vec3(.67,.81,1.);
+      vec2 xy;
+      if(a.w< -1.5){
+        float age=t-a.y;
+        float ring=mod(max(age,0.),5.62);
+        if(b.w<.5)ring=age*1.34;
+        float r=74.+129.*ring+a.z;
+        if(b.w>.5){r+=140.;amp*=.37+.63*smoothstep(215.,480.,r);}
+        float phi=a.x+.072*t;
+        xy=vec2(r*cos(phi),b.w<.5?790.:891.)+vec2(.0,.1*r*sin(phi)+.9*cos(p+t));
+        if(b.w<.5)xy.x-=33.;
+        amp*=step(.0,age)*smoothstep(0.,.32,ring)*(1.-smoothstep(2.4,5.62,ring));
+        amp*=(.28+.26*sq(sin(1.8*t+p))+1.22*pow(abs(sin(phi-1.42*t+b.w)),32.));
+        if(b.w<.5)amp*=1.-smoothstep(.35,1.37,age);
+        else amp*=mix(1.,.54,smoothstep(1.4,3.,age));
+      }else if(a.w<-.5){
+        float z=a.z;
+        float y=fract(a.y+t*b.w*(.012+.052*z));
+        xy=vec2((a.x-.5)*view.x+b.w*(18.+42.*z)*sin(.39*t+p),
+                y*(view.y+65.)-extra()-32.);
+        amp*=.68+.26*sin(p+t*(1.+z));
+        if(b.w<.5){
+          amp*=1.-smoothstep(538.,722.,xy.y);
+          star=step(.77,sz)*.64;sz*=1.26;
+        }else{
+          sz*=1.+2.13*z; amp*=.75-.47*z;
+          star=z<.21 && p>5.47?.63:.0;
+        }
+      }else if(a.w>1.5){
+        float h=a.x;
+        vec3 v=spiral(h);
+        xy=v.xy+a.yz;
+        amp*=smoothstep(.0,.018,prog-h)*(.46+.43*v.z)*(.54+.5*sin(2.83*t+p));
+        if(b.w>.5){star=1.;sz=1.82;amp*=4.;}
+        amp*=1.-smoothstep(.88,1.,h);
+      }else{
+        float h=a.y, delta=prog-h;
+        if(delta<-.02 || prog<=.0){gl_Position=vec4(2.,2.,.0,1.);gl_PointSize=1.;light=vec3(0.);kind=vec2(0.);return;}
+        float drift=1.-smoothstep(-.02,.108,delta);
+        float phi=a.x+angle()+drift*1.1;
+        float r=radius(h)*a.z;
+        float z=sin(phi);
+        xy=vec2(r*cos(phi),862.-690.*h+.098*r*z);
+        xy+=vec2(cos(p+1.15*t),sin(p+.85*t))*(.82+drift*19.);
+        xy.y+=drift*13.;
+        amp*=smoothstep(-.016,.074,delta)*(.73+.35*z);
+        amp*=1.-.4*smoothstep(.75,.976,h);
+        float flicker=.5+.5*cos(t*(1.32+.42*sin(p*7.))+p+47.*h);
+        amp*=.49+flicker*.58+.34*pow(flicker,12.);
+        if(a.w<.5){
+          if(b.w>.5)col=b.w>1.5?vec3(1.,.69,.4):vec3(1.,.17,.34);
+          else col=mix(vec3(.4,.59,.92),vec3(.93,.965,1.),.53+.47*sin(p*17.));
+        }else{
+          float blink=pow(.5+.5*sin(t*(2.31+.59*sin(p*3.))+p+53.*h),7.);
+          amp*=.12+1.9*blink;
+          col=mix(col,vec3(.92,.97,1.),blink);
+          star=.78+b.w*.22;
+        }
+      }
+      kind=vec2(star,0.);
+      float s=sz*scale;
+      float core=sqrt(s*s+.23);
+      float size=ceil(core*(star>.0?14.:4.7));
+      gl_PointSize=size;
+      kind.y=size/core;
+      light=col*max(.0,amp)*(s*s+.047)/(s*s+.23);
+      gl_Position=vec4(screen(xy),0.,1.);
+    }
+  `;
+  const sparkFS=`
+    in vec3 light;
+    in vec2 kind;
+    void main(){
+      vec2 q=(gl_PointCoord-.5)*kind.y;
+      float r2=dot(q,q),opacity=exp(-r2);
+      if(kind.x>.0){
+        float rays=bell(q.x*4.)+bell(q.y*4.);
+        opacity+=kind.x*(.18*exp(-.084*r2)+.47*rays*exp(-.10*r2));
+      }
+      frag=vec4(light*opacity,1.);
+    }`;
+  layer('particles','POINTS','add',dust,sparkVS,sparkFS);
+
+  // A continuously tessellated ribbon, narrow on the far side of the tree.
+  layer('garland','TRIANGLE_STRIP','add',null,`
+    out vec3 values;
+    void main(){
+      float h=float(gl_VertexID/2)/2400.*progress();
+      float d=float((gl_VertexID%2)*2-1);
+      vec3 now=spiral(h);
+      vec2 tangent=normalize(spiral(min(1.,h+.00009)).xy-spiral(max(.0,h-.00009)).xy);
+      vec2 normal=vec2(-tangent.y,tangent.x);
+      values=vec3(d*17.,now.z,h);
+      gl_Position=vec4(screen(now.xy+17.*normal*d),0.,1.);
+    }`,`
+    in vec3 values;
+    void main(){
+      float d=abs(values.x), h=values.z;
+      float nearSide=smoothstep(-.65,.85,values.y);
+      float w=(.46+1.01*nearSide)*(1.-.6*h)+.2/scale;
+      float pulse=pow(.5+.5*cos(71.*h-time*3.7),12.);
+      float a=(.27+.68*nearSide)*(.86+.26*pulse);
+      vec3 c=vec3(.89,.955,1.)*bell(d/w)*1.32+
+        vec3(.52,.72,1.)*(.33*bell(d/(w*2.3))+.142*bell(d/(5.1+w*2.9)));
+      frag=vec4(c*a*smoothstep(.0,.029,h)*(1.-smoothstep(.91,.991,h)),1.);
+    }`,4802);
+
+  // Glass ornaments, filigree bells, and sixfold ice crystals rotate with the branches.
+  const decor=[];
+  const quad=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+  function hang(h,phi,r,type,size){
+    let phase=range(0,tau);
+    for(const [u,v] of quad)decor.push(u,v,h,phi,r,type,size,phase);
+  }
+  for(const [h,phi] of [[.246,2.106],[.441,1.204],[.542,.32],[.689,2.63],[.77,.954],[.617,3.72],[.22,-1.3],[.575,4.1],[.354,5.57],[.73,4.75]])
+    hang(h,phi,.91,3,range(24,28));
+  for(const [h,phi] of [[.31,2.36],[.405,2.56],[.584,1.263],[.68,1.7],[.151,1.51],[.406,4.3],[.7,-.82],[.49,5.65],[.84,3.32]])
+    hang(h,phi,.89,4,range(19,26));
+  const balls=[
+    [.1,.56,0],[.114,2.26,1],[.194,2.45,2],[.35,1.59,5],[.384,1.886,1],[.514,1.59,0],
+    [.628,2.06,0],[.69,.36,0],[.823,2.14,2],[.273,.424,1],[.242,3.46,0],[.48,3.26,1],
+    [.604,5.46,2],[.537,4.14,0],[.734,3.85,1],[.335,5.41,0],[.12,4.89,2],[.203,4.14,1],
+    [.27,5.89,0],[.7,5.67,0],[.613,4.85,1],[.157,3.88,0],[.8,4.5,0],[.415,3.21,2]
+  ];
+  for(const [h,phi,type] of balls)hang(h,phi,.945,type,12.6+rand()*3.);
+  layer('ornaments','TRIANGLES','alpha',decor,`
+    layout(location=0)in vec4 a;layout(location=1)in vec4 b;
+    out vec2 uv;
+    flat out vec4 params;
+    void main(){
+      float h=a.z,phi=a.w+angle(),z=sin(phi),r=radius(h)*b.x;
+      float size=b.z*(1.-.24*h)*(.92+.09*z);
+      float show=smoothstep(7.61,8.55,time-h*.57-.24*cos(b.w));
+      float swing=.099*sin(1.38*time+b.w)+.24*(1.-show);
+      vec2 center=vec2(r*cos(phi),863.-690.*h+.099*r*z);
+      uv=a.xy*1.55;
+      vec2 xy=center+(rotate(swing)*(uv+vec2(.0,.68))-vec2(0.,.68))*size*(.6+.4*show);
+      params=vec4(b.y,b.w,show*(.19+.81*smoothstep(-.92,.34,z)),size);
+      gl_Position=vec4(screen(xy),0.,1.);
+    }`,`
+    in vec2 uv;
+    flat in vec4 params;
+    float line(vec2 p,vec2 a,vec2 b){
+      vec2 ab=b-a;return length(p-a-ab*sat(dot(p-a,ab)/dot(ab,ab)));
+    }
+    float ring(vec2 p,vec2 rad){
+      vec2 q=p/rad;
+      return abs(length(q)-1.)*length(q)/max(.01,length(q/rad));
+    }
+    void main(){
+      vec2 p=uv;
+      float type=params.x, phase=params.y,visibility=params.z,aa=.73/(params.w*scale);
+      vec3 c; float alpha;
+      if(type==3.){
+        p.x=abs(p.x);
+        float y=sat((p.y+.62)/1.12);
+        float width=.053+.46*sqrt(max(.0,1.-sq(1.-y)))+.171*pow(y,5.);
+        float d=min(abs(p.x-width),min(abs(p.x-width*.64),abs(p.x-width*.24))+.013);
+        d=max(d,max(-p.y-.62,p.y-.52));
+        d=min(d,ring(p-vec2(.0,.52),vec2(.688,.142)));
+        d=min(d,ring(p-vec2(.0,.41),vec2(.654,.112))+.007);
+        d=min(d,ring(p-vec2(.0,-.703),vec2(.105,.112)));
+        d=min(d,ring(p-vec2(.0,-.079),vec2(.47,.098))+.015);
+        d=min(d,max(.0,length(p-vec2(.0,.702))-.083));
+        float shimmer=.5+.5*sin(7.*p.y-1.81*time+phase);
+        c=mix(vec3(.92,.62,.26),vec3(1.,.95,.77),shimmer);
+        alpha=.73*bell(d/(.017+aa*.78))+.093*bell(d/.075)+.072*bell(length(p)/.85);
+      }else if(type==4.){
+        float a=atan(p.x,p.y)+.16*time+phase;
+        vec2 q=length(p)*vec2(sin(mod(a+PI/6.,PI/3.)-PI/6.),cos(mod(a+PI/6.,PI/3.)-PI/6.));
+        q.x=abs(q.x);
+        float d=line(q,vec2(0.),vec2(.0,.9));
+        for(int i=0;i<3;i++){
+          float y=.205+.216*float(i);
+          d=min(d,line(q,vec2(0.,y),vec2(.175,y+.17)));
+        }
+        d=min(d,abs(length(q-vec2(.0,.921))-.044));
+        d=min(d,line(q,vec2(.0,.278),vec2(.165,.277)));
+        c=vec3(.69,.875,1.);
+        alpha=.66*bell(d/(.021+aa*.79))+.12*bell(d/.081);
+      }else{
+        float d=length(p),z=sqrt(max(.0,.49-d*d));
+        vec3 base=type<.5?vec3(.94,.07,.17):(type<1.5?vec3(1.,.64,.14):(type<2.5?vec3(.11,.68,.46):vec3(.88,.93,1.)));
+        vec3 normal=vec3(p,z)/.7;
+        float lit=sat(dot(normal,vec3(-.51,-.72,.56)));
+        float spec=bell(length(p-vec2(-.237,-.34))/.123);
+        float rim=bell((d-.626)/.067)*.41;
+        c=base*(.42+.59*lit+rim)+vec3(.15,.17,.28)*sq(1.-lit)+spec*.97+
+          .35*bell(length(p-vec2(.23,.373))/.19);
+        alpha=1.-smoothstep(.7-aa,.7+aa,d);
+        if(p.y<-.669){
+          c=vec3(1.,.826,.461);
+          float dst=min(max(abs(p.x)-.151,abs(p.y+.756)-.097),abs(length(p+vec2(.0,.953))-.109)-.024);
+          alpha=1.-smoothstep(-aa,aa,dst);
+        }
+      }
+      frag=vec4(c,visibility*sat(alpha));
+    }`);
+
+  // Travelling cut-crystal star. The launch and drawing path share the same endpoint.
+  layer('star','TRIANGLES','alpha',null,`
+    out vec2 v;
+    flat out float size;
+    void main(){
+      vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+      vec3 star=starPosition();
+      float end=smoothstep(7.42,7.98,time);
+      size=mix(56.-22.*progress()+6.*star.z,40.,end);
+      v=p*5.2;
+      gl_Position=vec4(screen(star.xy+v*size),0.,1.);
+    }`,`
+    in vec2 v;
+    flat in float size;
+    float beams(vec2 p,float k){
+      vec2 q=abs(p);
+      float fall=sat(1.-q.x/k);
+      return fall*fall*bell(q.y/(.008+.057*fall));
+    }
+    void main(){
+      float end=smoothstep(7.2,7.79,time);
+      float hit=bell((time-7.57)/.22);
+      float a=.16*sin(time*2.2)*(1.-end)+.041*sin(time*.75);
+      vec2 p=rotate(a)*v;
+      float l=length(p);
+      float wave=sin(time*2.94)*.5+.5;
+      float clear=.38+.6*end+.7*hit;
+      vec2 ray=rotate(.072*sin(.77*time))*p,diag=rotate(PI/4.)*ray;
+      float line=beams(ray,4.45)+beams(ray.yx,3.44)+.68*(beams(diag,3.4)+beams(diag.yx,3.4));
+      float q=atan(p.x,-p.y);
+      float wedge=floor(q/(TAU/5.)+.5);
+      float theta=q-wedge*(TAU/5.);
+      vec2 s=l*vec2(sin(abs(theta)),cos(theta));
+      float h=1.-s.y-2.166*s.x;
+      float aa=.049/(scale*size/40.);
+      float inside=smoothstep(-aa,aa,h);
+      float edge=bell(h/(.043+.49*aa));
+      float facet=sin(wedge*4.+.98*(theta<0.?1.:-1.)+1.55*time)*.242+.449;
+      float ridge=bell(theta*l/.021);
+      float inner=abs(1.-s.y-2.166*s.x-.389);
+      facet+=.27*step(.389,h)*cos(5.*q+time)+.22*ridge+.26*bell(inner/.056);
+      facet+=.19*step(s.y,.391)*sin(10.*q-.95*time);
+      vec3 body=mix(vec3(.27,.408,.579),vec3(.97,1.,1.),sat(facet));
+      float halo=(.18+.06*wave)*bell(l/1.3)+.058*bell(l/3.);
+      vec3 c=body*inside+vec3(.77,.91,1.)*(edge*.49+bell(l/.156)*.79);
+      float shine=(halo+clear*(.89+.24*wave)*line+.6*hit*bell(l/2.))*(1.-inside*.922);
+      c+=vec3(.59,.81,1.)*shine;
+      float alpha=sat(inside+.69*edge+shine);
+      frag=vec4(c/max(.00001,alpha),alpha);
+    }`);
+  layer('snow','POINTS','add',snow,sparkVS,sparkFS);
+
+  layer('lettering','TRIANGLES','add',null,coord,`
+    uniform sampler2D atlas;
+    in vec2 pos;
+    float ink(vec2 xy,vec2 origin,vec2 sz,float blur){
+      vec2 s=xy/sz+.5;
+      if(any(greaterThan(abs(s-.5),vec2(.5))))return 0.;
+      float width=origin.y>.0?1024.:2048.;
+      vec2 uv=(origin+(s-.5)*vec2(width,350.)+vec2(1024.,175.))/vec2(2048.,1536.);
+      float lod=max(.0,log2(width/(sz.x*scale))-.4);
+      return textureLod(atlas,uv,lod+blur).r;
+    }
+    vec3 calligraphy(vec2 xy,vec2 origin,vec2 sz,float t){
+      float a=ink(xy,origin,sz,.0);
+      float glow=ink(xy,origin,sz,2.8)+.9*ink(xy,origin,sz,4.1);
+      float shine=bell((xy.x/sz.x+.64-t*.52)/.08);
+      return (vec3(.84,.922,1.)*(a*(1.065+.39*shine))+vec3(.51,.69,1.)*glow*(.265+.36*shine))*smoothstep(.0,.86,t);
+    }
+    void main(){
+      float tall=sat((1370.-view.x)/340.);
+      vec2 top=vec2(pos.x+.5*view.x,pos.y+extra());
+      float signature=mix(300.,290.,tall);
+      vec2 sigPos=vec2(.041*view.x+signature*.5,mix(178.,93.,tall)+extra()*.58);
+      vec3 c=calligraphy(top-sigPos,vec2(0.,365.),vec2(signature,signature*.319),time+.26);
+      float w=mix(696.,748.,tall);
+      c+=calligraphy(pos-vec2(0.,989.+extra()*.48),vec2(0.,0.),vec2(w,w*.171),time-8.54);
+      frag=vec4(c,1.);
+    }
+  `);
+  return layers;
+}
+
+function drawLetters(canvas,Path,letters){
+  canvas.width=2048;canvas.height=1536;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='black';ctx.fillRect(0,0,2048,1536);
+  ctx.fillStyle=ctx.strokeStyle='white';
+  function draw([path,x0,y0,x1,y1],cy,w,h,skew){
+    const horizontal=w/(x1-x0),vertical=h/(y1-y0),outline=new Path(path);
+    ctx.save();ctx.translate(1024,cy);ctx.transform(horizontal,0,-skew*vertical,vertical,0,0);
+    ctx.translate(-(x0+x1)/2,-(y0+y1)/2);ctx.fill(outline);
+    ctx.lineWidth=6;ctx.lineJoin='round';ctx.stroke(outline);ctx.restore();
+  }
+  draw(letters[1],175,1916,299,.26);
+  draw(letters[0],540,918,305,.16);
+}
+
+const letters=[["M799 -775Q722 -775 679.0 -817.5Q636 -860 636 -930Q636 -997 692.5 -1075.5Q749 -1154 848.0 -1224.0Q947 -1294 1074 -1337Q1122 -1353 1186.0 -1363.5Q1250 -1374 1317.5 -1379.0Q1385 -1384 1440 -1384Q1515 -1384 1592.5 -1374.5Q1670 -1365 1716 -1355Q1772 -1345 1835.0 -1340.0Q1898 -1335 1927 -1335Q2001 -1335 2073.0 -1360.0Q2145 -1385 2202.0 -1425.0Q2259 -1465 2287 -1509Q2294 -1521 2298.5 -1523.5Q2303 -1526 2306 -1526Q2317 -1526 2317 -1516Q2317 -1502 2284 -1460Q2234 -1401 2148.5 -1354.5Q2063 -1308 1957.0 -1281.0Q1851 -1254 1739 -1254Q1690 -1254 1628.0 -1261.5Q1566 -1269 1471 -1289Q1389 -1305 1320.0 -1312.0Q1251 -1319 1204 -1319Q1114 -1319 1019.5 -1282.0Q925 -1245 844.5 -1185.5Q764 -1126 714.0 -1057.0Q664 -988 664 -923Q664 -876 695.0 -841.5Q726 -807 789 -807Q846 -807 915.0 -852.5Q984 -898 1049.0 -965.5Q1114 -1033 1160.0 -1102.5Q1206 -1172 1218 -1221Q1222 -1239 1224.5 -1242.5Q1227 -1246 1230 -1246Q1241 -1246 1241 -1221Q1241 -1138 1199.5 -1058.5Q1158 -979 1091.5 -915.0Q1025 -851 948.0 -813.0Q871 -775 799 -775ZM259 2Q191 2 132.0 -18.0Q73 -38 36.5 -75.5Q0 -113 0 -165Q0 -210 31.5 -229.5Q63 -249 94 -249Q110 -249 127.0 -238.0Q144 -227 144 -203Q144 -184 127.5 -168.5Q111 -153 88 -153Q75 -153 62.5 -155.0Q50 -157 40 -163V-157Q40 -90 105.5 -58.0Q171 -26 267 -26Q418 -26 581.5 -136.5Q745 -247 888 -472Q932 -540 988.0 -612.0Q1044 -684 1111 -763Q1226 -895 1328.5 -990.0Q1431 -1085 1503.0 -1136.0Q1575 -1187 1595 -1187Q1609 -1187 1609 -1178Q1609 -1167 1589 -1155Q1536 -1120 1498.5 -1090.0Q1461 -1060 1425.0 -1017.5Q1389 -975 1342.0 -906.5Q1295 -838 1223 -726Q1049 -457 883.0 -297.0Q717 -137 560.5 -67.5Q404 2 259 2ZM1297 2Q1213 2 1173.0 -36.5Q1133 -75 1128 -131Q1125 -199 1156.5 -277.0Q1188 -355 1225 -408Q1274 -477 1344.0 -540.5Q1414 -604 1497.5 -644.5Q1581 -685 1669 -685Q1722 -685 1760.5 -657.5Q1799 -630 1803 -570Q1808 -485 1770.0 -391.5Q1732 -298 1667 -218Q1674 -189 1712 -189Q1749 -189 1793.0 -218.5Q1837 -248 1878.5 -288.0Q1920 -328 1950.0 -362.0Q1980 -396 1990 -406L2012 -389Q1993 -371 1958.0 -333.5Q1923 -296 1880.5 -256.5Q1838 -217 1793.5 -189.0Q1749 -161 1710 -161Q1662 -161 1645 -191Q1571 -107 1478.5 -52.5Q1386 2 1297 2ZM1323 -28Q1358 -28 1404.0 -48.0Q1450 -68 1496 -101Q1573 -156 1635 -230V-234Q1635 -296 1667.5 -332.5Q1700 -369 1731 -379Q1780 -481 1775 -562Q1772 -611 1749.5 -630.0Q1727 -649 1700 -649Q1642 -649 1557.5 -580.5Q1473 -512 1369 -383Q1295 -290 1265.5 -226.0Q1236 -162 1240 -115Q1240 -88 1258.5 -58.0Q1277 -28 1323 -28ZM3063 262Q3045 262 3015.0 187.0Q2985 112 2980 -1Q2889 -14 2828.0 -76.5Q2767 -139 2767 -251Q2767 -373 2825.0 -503.5Q2883 -634 2980 -759Q2865 -785 2808.5 -856.5Q2752 -928 2752 -1020Q2752 -1095 2808.0 -1173.0Q2864 -1251 2961.5 -1318.0Q3059 -1385 3183.5 -1426.0Q3308 -1467 3445 -1467Q3478 -1467 3502.0 -1462.5Q3526 -1458 3526 -1450Q3526 -1442 3513 -1442Q3502 -1442 3483.5 -1444.0Q3465 -1446 3440 -1446Q3340 -1446 3228.0 -1408.0Q3116 -1370 3017.5 -1304.5Q2919 -1239 2857.0 -1155.0Q2795 -1071 2795 -979Q2795 -915 2847.5 -859.5Q2900 -804 2998 -782Q3100 -908 3231.0 -1020.0Q3362 -1132 3507.0 -1217.5Q3652 -1303 3796.0 -1352.0Q3940 -1401 4068 -1401Q4111 -1401 4139.5 -1384.5Q4168 -1368 4168 -1327Q4168 -1259 4104.0 -1182.0Q4040 -1105 3932.0 -1031.0Q3824 -957 3690.0 -895.0Q3556 -833 3414.0 -793.5Q3272 -754 3143 -748Q3009 -601 2921.5 -459.0Q2834 -317 2834 -213Q2834 -134 2873.5 -88.5Q2913 -43 2980 -29Q2980 -166 3030.5 -292.5Q3081 -419 3166.0 -518.5Q3251 -618 3356.5 -675.5Q3462 -733 3573 -733Q3657 -733 3701.5 -694.5Q3746 -656 3746 -593Q3746 -507 3691.0 -404.5Q3636 -302 3537.5 -209.5Q3439 -117 3308.5 -57.5Q3178 2 3027 2Q3015 2 3009 1Q3011 55 3023.5 128.5Q3036 202 3068 244Q3072 249 3072.0 252.0Q3072 255 3072 257Q3072 262 3063 262ZM3168 -775Q3278 -786 3409.0 -830.0Q3540 -874 3669.5 -937.0Q3799 -1000 3906.5 -1071.0Q4014 -1142 4079.0 -1208.5Q4144 -1275 4144 -1324Q4144 -1353 4122.5 -1365.0Q4101 -1377 4066 -1377Q3992 -1377 3884.0 -1327.5Q3776 -1278 3652.0 -1192.5Q3528 -1107 3403.0 -999.5Q3278 -892 3168 -775ZM3038 -24Q3119 -24 3205.0 -68.0Q3291 -112 3371.0 -182.5Q3451 -253 3515.0 -334.5Q3579 -416 3616.5 -494.0Q3654 -572 3654 -628Q3654 -706 3562 -706Q3477 -706 3381.0 -653.5Q3285 -601 3200.5 -508.0Q3116 -415 3062.5 -291.5Q3009 -168 3009 -26V-25Q3016 -24 3023.5 -24.0Q3031 -24 3038 -24ZM4258 2Q4212 2 4168.5 -19.0Q4125 -40 4125 -75Q4125 -102 4137.5 -138.5Q4150 -175 4195.0 -239.0Q4240 -303 4338 -413Q4417 -502 4447.0 -551.0Q4477 -600 4477 -624Q4477 -638 4467.5 -649.0Q4458 -660 4430 -660Q4407 -660 4367.5 -647.0Q4328 -634 4281 -603Q4202 -549 4085.0 -436.5Q3968 -324 3821 -141L3729 -19Q3713 -22 3699.0 -23.0Q3685 -24 3671 -24Q3635 -24 3610.5 -20.5Q3586 -17 3575 -14L4682 -1595Q4695 -1594 4716.5 -1592.0Q4738 -1590 4778 -1591Q4786 -1591 4797.0 -1592.5Q4808 -1594 4821 -1595L3829 -218L3834 -207Q3987 -383 4094.0 -483.5Q4201 -584 4272 -632Q4322 -664 4364.5 -674.5Q4407 -685 4439 -685Q4504 -685 4531.5 -653.5Q4559 -622 4557 -584Q4555 -544 4530.0 -488.5Q4505 -433 4443.5 -350.5Q4382 -268 4270 -147Q4220 -93 4209.5 -77.5Q4199 -62 4199 -49Q4199 -39 4221.0 -32.5Q4243 -26 4270 -26Q4333 -26 4397.5 -61.0Q4462 -96 4522.0 -149.0Q4582 -202 4631.0 -257.0Q4680 -312 4713.5 -353.5Q4747 -395 4757 -406L4779 -389Q4766 -376 4731.5 -332.5Q4697 -289 4645.0 -232.5Q4593 -176 4530.0 -122.5Q4467 -69 4397.5 -33.5Q4328 2 4258 2ZM4816 2Q4732 2 4692.0 -36.5Q4652 -75 4647 -131Q4644 -199 4675.5 -277.0Q4707 -355 4744 -408Q4793 -477 4863.0 -540.5Q4933 -604 5016.5 -644.5Q5100 -685 5188 -685Q5241 -685 5279.5 -657.5Q5318 -630 5322 -570Q5327 -485 5289.0 -391.5Q5251 -298 5186 -218Q5193 -189 5231 -189Q5268 -189 5312.0 -218.5Q5356 -248 5397.5 -288.0Q5439 -328 5469.0 -362.0Q5499 -396 5509 -406L5531 -389Q5512 -371 5477.0 -333.5Q5442 -296 5399.5 -256.5Q5357 -217 5312.5 -189.0Q5268 -161 5229 -161Q5181 -161 5164 -191Q5090 -107 4997.5 -52.5Q4905 2 4816 2ZM4842 -28Q4877 -28 4923.0 -48.0Q4969 -68 5015 -101Q5092 -156 5154 -230V-234Q5154 -296 5186.5 -332.5Q5219 -369 5250 -379Q5299 -481 5294 -562Q5291 -611 5268.5 -630.0Q5246 -649 5219 -649Q5161 -649 5076.5 -580.5Q4992 -512 4888 -383Q4814 -290 4784.5 -226.0Q4755 -162 4759 -115Q4759 -88 4777.5 -58.0Q4796 -28 4842 -28ZM4930 787Q4887 787 4865.0 765.0Q4843 743 4843 720Q4843 666 4905.5 600.5Q4968 535 5122.5 449.0Q5277 363 5551 248Q5634 147 5734.0 19.0Q5834 -109 5958 -268L5947 -272Q5891 -212 5806.5 -148.5Q5722 -85 5630.0 -41.5Q5538 2 5457 2Q5345 2 5345 -81Q5345 -117 5357.5 -154.5Q5370 -192 5406.5 -252.0Q5443 -312 5516 -415Q5562 -471 5626.5 -537.0Q5691 -603 5766 -679Q5798 -676 5813.5 -674.5Q5829 -673 5852 -673Q5896 -673 5923 -676Q5854 -614 5812.5 -570.5Q5771 -527 5737.5 -487.5Q5704 -448 5657 -398Q5634 -372 5594.0 -328.0Q5554 -284 5512.5 -234.5Q5471 -185 5442.5 -141.0Q5414 -97 5414 -70Q5414 -37 5432.0 -30.5Q5450 -24 5465 -24Q5555 -24 5650.5 -75.5Q5746 -127 5834.0 -205.5Q5922 -284 5989 -366Q6091 -478 6152.5 -552.0Q6214 -626 6254 -676Q6265 -674 6282.0 -671.5Q6299 -669 6316 -669Q6329 -669 6352.0 -670.0Q6375 -671 6388 -673L6040 -244Q5945 -115 5863.5 -7.0Q5782 101 5711 191Q5849 125 5942.5 66.5Q6036 8 6108.0 -56.5Q6180 -121 6252.0 -205.0Q6324 -289 6420 -406L6441 -389Q6358 -289 6292.5 -214.0Q6227 -139 6167.0 -80.0Q6107 -21 6039.0 29.5Q5971 80 5884.0 129.0Q5797 178 5676 235Q5535 413 5431.5 522.0Q5328 631 5246.0 688.5Q5164 746 5089.0 766.5Q5014 787 4930 787ZM4934 760Q4990 760 5044.0 740.0Q5098 720 5162.5 669.5Q5227 619 5312.5 527.0Q5398 435 5516 291Q5288 388 5146.5 464.0Q5005 540 4940.0 601.5Q4875 663 4875 720Q4875 731 4889.0 745.5Q4903 760 4934 760ZM6701 -468Q6670 -468 6650.0 -488.5Q6630 -509 6630 -542Q6630 -583 6665.0 -617.5Q6700 -652 6749 -652Q6783 -652 6802.0 -631.5Q6821 -611 6821 -578Q6821 -535 6783.0 -501.5Q6745 -468 6701 -468ZM6439 2Q6408 2 6388.0 -18.5Q6368 -39 6368 -72Q6368 -113 6403.0 -147.5Q6438 -182 6487 -182Q6521 -182 6540.0 -161.5Q6559 -141 6559 -108Q6559 -65 6521.0 -31.5Q6483 2 6439 2Z",0,-1595,6821,787],["M1488 2Q1427 2 1397.0 -25.5Q1367 -53 1367 -93Q1367 -122 1393.0 -185.0Q1419 -248 1501 -372Q1597 -515 1717.0 -660.5Q1837 -806 1962.5 -943.0Q2088 -1080 2204.5 -1199.0Q2321 -1318 2411 -1407Q2366 -1375 2311.0 -1329.0Q2256 -1283 2176.0 -1210.5Q2096 -1138 1979.0 -1028.0Q1862 -918 1694 -757Q1610 -677 1450.5 -512.0Q1291 -347 1076 -96Q1024 -35 1004.5 -21.0Q985 -7 974 -7Q967 -7 959.5 -17.0Q952 -27 952 -49Q952 -133 1010.0 -269.5Q1068 -406 1174.5 -578.5Q1281 -751 1427.0 -944.0Q1573 -1137 1748 -1335Q1692 -1284 1543.5 -1130.0Q1395 -976 1132 -687Q904 -437 722.0 -283.5Q540 -130 400 -59Q280 1 188 1Q94 1 47.0 -35.0Q0 -71 0 -127Q0 -173 31.0 -195.5Q62 -218 93 -218Q109 -218 126.5 -207.0Q144 -196 144 -172Q144 -153 127.0 -137.5Q110 -122 87 -122Q74 -122 61.5 -124.0Q49 -126 39 -133Q39 -129 38.5 -126.0Q38 -123 38 -121Q38 -78 76.0 -52.0Q114 -26 187 -26Q261 -26 357.5 -70.0Q454 -114 585.5 -216.5Q717 -319 895.0 -493.0Q1073 -667 1310 -926Q1509 -1143 1636.5 -1264.5Q1764 -1386 1828.5 -1435.0Q1893 -1484 1902 -1484Q1909 -1484 1919.0 -1481.5Q1929 -1479 1929 -1474Q1929 -1468 1914 -1455Q1904 -1446 1889.5 -1433.0Q1875 -1420 1854 -1399Q1828 -1371 1774.5 -1295.5Q1721 -1220 1650.5 -1113.5Q1580 -1007 1500.5 -883.0Q1421 -759 1343.0 -633.0Q1265 -507 1196.5 -394.0Q1128 -281 1078.5 -194.5Q1029 -108 1008 -65Q1117 -191 1205.5 -291.0Q1294 -391 1375.5 -478.5Q1457 -566 1542.5 -653.0Q1628 -740 1730.0 -838.5Q1832 -937 1962 -1060Q2135 -1221 2250.5 -1314.5Q2366 -1408 2435.0 -1447.5Q2504 -1487 2535 -1487Q2545 -1487 2545 -1479Q2545 -1472 2519.0 -1454.0Q2493 -1436 2463 -1410Q2364 -1323 2248.5 -1187.5Q2133 -1052 2012.0 -891.0Q1891 -730 1773.0 -564.0Q1655 -398 1551 -250Q1504 -181 1481.5 -145.5Q1459 -110 1453.0 -94.5Q1447 -79 1447 -67Q1447 -25 1505 -25Q1534 -25 1583.5 -39.5Q1633 -54 1687.0 -81.5Q1741 -109 1781 -148Q1786 -146 1786 -135Q1786 -120 1781 -112Q1738 -76 1682.0 -50.5Q1626 -25 1574.0 -11.5Q1522 2 1488 2ZM2070 6Q1972 6 1930.0 -45.0Q1888 -96 1886 -170Q1885 -224 1908.0 -290.0Q1931 -356 1956 -391Q2030 -494 2116.0 -559.0Q2202 -624 2284.5 -654.5Q2367 -685 2430 -685Q2491 -685 2515.5 -665.0Q2540 -645 2541 -619Q2544 -580 2499.5 -528.5Q2455 -477 2344.0 -417.0Q2233 -357 2034 -291Q1999 -235 1987.0 -194.5Q1975 -154 1975 -122Q1975 -75 2006.5 -49.0Q2038 -23 2081 -23Q2175 -23 2257.5 -58.5Q2340 -94 2408.5 -148.0Q2477 -202 2529.0 -257.5Q2581 -313 2614.0 -354.5Q2647 -396 2658 -406L2679 -389Q2664 -376 2628.5 -332.0Q2593 -288 2538.5 -231.0Q2484 -174 2413.0 -120.0Q2342 -66 2255.5 -30.0Q2169 6 2070 6ZM2057 -326Q2251 -394 2363.0 -466.5Q2475 -539 2475 -605Q2475 -661 2423 -661Q2356 -661 2278.0 -589.0Q2200 -517 2096 -380Q2074 -352 2057 -326ZM2818 2Q2762 2 2727.0 -26.5Q2692 -55 2692 -101Q2692 -181 2809.0 -294.0Q2926 -407 3126 -541Q3024 -558 2950.5 -575.0Q2877 -592 2833 -612Q2813 -572 2775.0 -514.0Q2737 -456 2678 -389Q2638 -342 2618.0 -323.0Q2598 -304 2590.5 -300.5Q2583 -297 2582 -295Q2579 -294 2578.5 -301.0Q2578 -308 2579 -312Q2579 -316 2594.0 -331.0Q2609 -346 2657 -406Q2707 -469 2746.0 -526.0Q2785 -583 2806 -626Q2770 -649 2764 -677Q2756 -725 2783.0 -764.0Q2810 -803 2853 -803Q2906 -803 2906 -757Q2906 -734 2897.0 -718.0Q2888 -702 2879 -687Q2861 -666 2861 -634Q2861 -624 2895.5 -612.5Q2930 -601 2980.5 -590.5Q3031 -580 3080.0 -572.5Q3129 -565 3157 -563Q3176 -562 3180.5 -556.5Q3185 -551 3185 -548Q3185 -538 3156 -515Q3101 -473 3043.0 -413.5Q2985 -354 2935.0 -290.5Q2885 -227 2854.0 -171.0Q2823 -115 2823 -79Q2823 -32 2861 -32Q2910 -32 2968.0 -65.0Q3026 -98 3085.5 -148.0Q3145 -198 3197.5 -251.5Q3250 -305 3288.0 -347.5Q3326 -390 3341 -406L3361 -389Q3339 -368 3298.5 -322.5Q3258 -277 3204.0 -221.5Q3150 -166 3086.5 -115.0Q3023 -64 2955.0 -31.0Q2887 2 2818 2ZM3500 2Q3444 2 3409.0 -26.5Q3374 -55 3374 -101Q3374 -181 3491.0 -294.0Q3608 -407 3808 -541Q3706 -558 3632.5 -575.0Q3559 -592 3515 -612Q3495 -572 3457.0 -514.0Q3419 -456 3360 -389Q3320 -342 3300.0 -323.0Q3280 -304 3272.5 -300.5Q3265 -297 3264 -295Q3261 -294 3260.5 -301.0Q3260 -308 3261 -312Q3261 -316 3276.0 -331.0Q3291 -346 3339 -406Q3389 -469 3428.0 -526.0Q3467 -583 3488 -626Q3452 -649 3446 -677Q3438 -725 3465.0 -764.0Q3492 -803 3535 -803Q3588 -803 3588 -757Q3588 -734 3579.0 -718.0Q3570 -702 3561 -687Q3543 -666 3543 -634Q3543 -624 3577.5 -612.5Q3612 -601 3662.5 -590.5Q3713 -580 3762.0 -572.5Q3811 -565 3839 -563Q3858 -562 3862.5 -556.5Q3867 -551 3867 -548Q3867 -538 3838 -515Q3783 -473 3725.0 -413.5Q3667 -354 3617.0 -290.5Q3567 -227 3536.0 -171.0Q3505 -115 3505 -79Q3505 -32 3543 -32Q3592 -32 3650.0 -65.0Q3708 -98 3767.5 -148.0Q3827 -198 3879.5 -251.5Q3932 -305 3970.0 -347.5Q4008 -390 4023 -406L4043 -389Q4021 -368 3980.5 -322.5Q3940 -277 3886.0 -221.5Q3832 -166 3768.5 -115.0Q3705 -64 3637.0 -31.0Q3569 2 3500 2ZM3442 787Q3399 787 3377.0 765.0Q3355 743 3355 720Q3355 666 3417.5 600.5Q3480 535 3634.5 449.0Q3789 363 4063 248Q4146 147 4246.0 19.0Q4346 -109 4470 -268L4459 -272Q4403 -212 4318.5 -148.5Q4234 -85 4142.0 -41.5Q4050 2 3969 2Q3857 2 3857 -81Q3857 -117 3869.5 -154.5Q3882 -192 3918.5 -252.0Q3955 -312 4028 -415Q4074 -471 4138.5 -537.0Q4203 -603 4278 -679Q4310 -676 4325.5 -674.5Q4341 -673 4364 -673Q4408 -673 4435 -676Q4366 -614 4324.5 -570.5Q4283 -527 4249.5 -487.5Q4216 -448 4169 -398Q4146 -372 4106.0 -328.0Q4066 -284 4024.5 -234.5Q3983 -185 3954.5 -141.0Q3926 -97 3926 -70Q3926 -37 3944.0 -30.5Q3962 -24 3977 -24Q4067 -24 4162.5 -75.5Q4258 -127 4346.0 -205.5Q4434 -284 4501 -366Q4603 -478 4664.5 -552.0Q4726 -626 4766 -676Q4777 -674 4794.0 -671.5Q4811 -669 4828 -669Q4841 -669 4864.0 -670.0Q4887 -671 4900 -673L4552 -244Q4457 -115 4375.5 -7.0Q4294 101 4223 191Q4361 125 4454.5 66.5Q4548 8 4620.0 -56.5Q4692 -121 4764.0 -205.0Q4836 -289 4932 -406L4953 -389Q4870 -289 4804.5 -214.0Q4739 -139 4679.0 -80.0Q4619 -21 4551.0 29.5Q4483 80 4396.0 129.0Q4309 178 4188 235Q4047 413 3943.5 522.0Q3840 631 3758.0 688.5Q3676 746 3601.0 766.5Q3526 787 3442 787ZM3446 760Q3502 760 3556.0 740.0Q3610 720 3674.5 669.5Q3739 619 3824.5 527.0Q3910 435 4028 291Q3800 388 3658.5 464.0Q3517 540 3452.0 601.5Q3387 663 3387 720Q3387 731 3401.0 745.5Q3415 760 3446 760ZM5934 262Q5916 262 5886.0 187.0Q5856 112 5851 -1Q5760 -14 5699.0 -76.5Q5638 -139 5638 -251Q5638 -373 5696.0 -503.5Q5754 -634 5851 -759Q5736 -785 5679.5 -856.5Q5623 -928 5623 -1020Q5623 -1095 5679.0 -1173.0Q5735 -1251 5832.5 -1318.0Q5930 -1385 6054.5 -1426.0Q6179 -1467 6316 -1467Q6349 -1467 6373.0 -1462.5Q6397 -1458 6397 -1450Q6397 -1442 6384 -1442Q6373 -1442 6354.5 -1444.0Q6336 -1446 6311 -1446Q6211 -1446 6099.0 -1408.0Q5987 -1370 5888.5 -1304.5Q5790 -1239 5728.0 -1155.0Q5666 -1071 5666 -979Q5666 -915 5718.5 -859.5Q5771 -804 5869 -782Q5971 -908 6102.0 -1020.0Q6233 -1132 6378.0 -1217.5Q6523 -1303 6667.0 -1352.0Q6811 -1401 6939 -1401Q6982 -1401 7010.5 -1384.5Q7039 -1368 7039 -1327Q7039 -1259 6975.0 -1182.0Q6911 -1105 6803.0 -1031.0Q6695 -957 6561.0 -895.0Q6427 -833 6285.0 -793.5Q6143 -754 6014 -748Q5880 -601 5792.5 -459.0Q5705 -317 5705 -213Q5705 -134 5744.5 -88.5Q5784 -43 5851 -29Q5851 -166 5901.5 -292.5Q5952 -419 6037.0 -518.5Q6122 -618 6227.5 -675.5Q6333 -733 6444 -733Q6528 -733 6572.5 -694.5Q6617 -656 6617 -593Q6617 -507 6562.0 -404.5Q6507 -302 6408.5 -209.5Q6310 -117 6179.5 -57.5Q6049 2 5898 2Q5886 2 5880 1Q5882 55 5894.5 128.5Q5907 202 5939 244Q5943 249 5943.0 252.0Q5943 255 5943 257Q5943 262 5934 262ZM6039 -775Q6149 -786 6280.0 -830.0Q6411 -874 6540.5 -937.0Q6670 -1000 6777.5 -1071.0Q6885 -1142 6950.0 -1208.5Q7015 -1275 7015 -1324Q7015 -1353 6993.5 -1365.0Q6972 -1377 6937 -1377Q6863 -1377 6755.0 -1327.5Q6647 -1278 6523.0 -1192.5Q6399 -1107 6274.0 -999.5Q6149 -892 6039 -775ZM5909 -24Q5990 -24 6076.0 -68.0Q6162 -112 6242.0 -182.5Q6322 -253 6386.0 -334.5Q6450 -416 6487.5 -494.0Q6525 -572 6525 -628Q6525 -706 6433 -706Q6348 -706 6252.0 -653.5Q6156 -601 6071.5 -508.0Q5987 -415 5933.5 -291.5Q5880 -168 5880 -26V-25Q5887 -24 5894.5 -24.0Q5902 -24 5909 -24ZM7129 2Q7083 2 7039.5 -19.0Q6996 -40 6996 -75Q6996 -102 7008.5 -138.5Q7021 -175 7066.0 -239.0Q7111 -303 7209 -413Q7288 -502 7318.0 -551.0Q7348 -600 7348 -624Q7348 -638 7338.5 -649.0Q7329 -660 7301 -660Q7278 -660 7238.5 -647.0Q7199 -634 7152 -603Q7073 -549 6956.0 -436.5Q6839 -324 6692 -141L6600 -19Q6584 -22 6570.0 -23.0Q6556 -24 6542 -24Q6506 -24 6481.5 -20.5Q6457 -17 6446 -14L7553 -1595Q7566 -1594 7587.5 -1592.0Q7609 -1590 7649 -1591Q7657 -1591 7668.0 -1592.5Q7679 -1594 7692 -1595L6700 -218L6705 -207Q6858 -383 6965.0 -483.5Q7072 -584 7143 -632Q7193 -664 7235.5 -674.5Q7278 -685 7310 -685Q7375 -685 7402.5 -653.5Q7430 -622 7428 -584Q7426 -544 7401.0 -488.5Q7376 -433 7314.5 -350.5Q7253 -268 7141 -147Q7091 -93 7080.5 -77.5Q7070 -62 7070 -49Q7070 -39 7092.0 -32.5Q7114 -26 7141 -26Q7204 -26 7268.5 -61.0Q7333 -96 7393.0 -149.0Q7453 -202 7502.0 -257.0Q7551 -312 7584.5 -353.5Q7618 -395 7628 -406L7650 -389Q7637 -376 7602.5 -332.5Q7568 -289 7516.0 -232.5Q7464 -176 7401.0 -122.5Q7338 -69 7268.5 -33.5Q7199 2 7129 2ZM7789 2Q7733 2 7698.0 -26.5Q7663 -55 7663 -101Q7663 -181 7780.0 -294.0Q7897 -407 8097 -541Q7995 -558 7921.5 -575.0Q7848 -592 7804 -612Q7784 -572 7746.0 -514.0Q7708 -456 7649 -389Q7609 -342 7589.0 -323.0Q7569 -304 7561.5 -300.5Q7554 -297 7553 -295Q7550 -294 7549.5 -301.0Q7549 -308 7550 -312Q7550 -316 7565.0 -331.0Q7580 -346 7628 -406Q7678 -469 7717.0 -526.0Q7756 -583 7777 -626Q7741 -649 7735 -677Q7727 -725 7754.0 -764.0Q7781 -803 7824 -803Q7877 -803 7877 -757Q7877 -734 7868.0 -718.0Q7859 -702 7850 -687Q7832 -666 7832 -634Q7832 -624 7866.5 -612.5Q7901 -601 7951.5 -590.5Q8002 -580 8051.0 -572.5Q8100 -565 8128 -563Q8147 -562 8151.5 -556.5Q8156 -551 8156 -548Q8156 -538 8127 -515Q8072 -473 8014.0 -413.5Q7956 -354 7906.0 -290.5Q7856 -227 7825.0 -171.0Q7794 -115 7794 -79Q7794 -32 7832 -32Q7881 -32 7939.0 -65.0Q7997 -98 8056.5 -148.0Q8116 -198 8168.5 -251.5Q8221 -305 8259.0 -347.5Q8297 -390 8312 -406L8332 -389Q8310 -368 8269.5 -322.5Q8229 -277 8175.0 -221.5Q8121 -166 8057.5 -115.0Q7994 -64 7926.0 -31.0Q7858 2 7789 2ZM8766 -876Q8738 -876 8721.5 -893.5Q8705 -911 8705 -938Q8705 -973 8734.5 -1002.5Q8764 -1032 8805 -1032Q8833 -1032 8849.5 -1013.5Q8866 -995 8866 -969Q8866 -932 8834.5 -904.0Q8803 -876 8766 -876ZM8255 2Q8194 2 8156.5 -20.5Q8119 -43 8119 -81Q8119 -111 8134.0 -150.5Q8149 -190 8191.5 -254.0Q8234 -318 8315.5 -420.5Q8397 -523 8530 -678Q8539 -677 8573.0 -676.0Q8607 -675 8626 -675Q8643 -675 8651.5 -675.5Q8660 -676 8668 -677Q8522 -505 8429.5 -394.0Q8337 -283 8287.0 -217.0Q8237 -151 8218.0 -116.0Q8199 -81 8199 -60Q8199 -34 8227.0 -30.0Q8255 -26 8272 -26Q8326 -26 8390.0 -62.5Q8454 -99 8517.5 -153.5Q8581 -208 8635.5 -264.0Q8690 -320 8725.0 -360.5Q8760 -401 8766 -407L8786 -389Q8775 -377 8738.0 -334.0Q8701 -291 8646.0 -234.5Q8591 -178 8525.5 -124.0Q8460 -70 8390.5 -34.0Q8321 2 8255 2ZM8709 23Q8678 23 8629.0 15.0Q8580 7 8541.5 -19.0Q8503 -45 8503 -100Q8503 -150 8533.5 -182.5Q8564 -215 8601.0 -231.0Q8638 -247 8656 -247Q8697 -247 8697 -209Q8696 -193 8674.5 -179.5Q8653 -166 8627 -166Q8615 -166 8603.5 -174.5Q8592 -183 8585 -187Q8574 -176 8551.5 -154.5Q8529 -133 8529 -99Q8529 -61 8559.5 -42.5Q8590 -24 8628.0 -18.5Q8666 -13 8686 -13Q8728 -13 8791.0 -46.5Q8854 -80 8908.5 -159.0Q8963 -238 8979 -374Q8984 -422 8988.5 -507.0Q8993 -592 9020 -670Q9021 -673 9021 -679Q8983 -632 8939.0 -578.0Q8895 -524 8854.5 -474.0Q8814 -424 8785 -389Q8765 -365 8756.0 -358.0Q8747 -351 8748 -351Q8747 -351 8740.5 -350.5Q8734 -350 8730 -357Q8728 -362 8739.5 -376.0Q8751 -390 8764 -406Q8787 -432 8835.0 -489.0Q8883 -546 8936.5 -611.0Q8990 -676 9029 -726Q9035 -756 9047.0 -780.0Q9059 -804 9081 -804Q9121 -804 9121 -771Q9120 -752 9075 -700Q9048 -668 9046.0 -658.5Q9044 -649 9044 -634Q9043 -598 9051.5 -544.5Q9060 -491 9070.0 -432.5Q9080 -374 9083 -321Q9086 -242 9065 -184Q9081 -182 9092 -182Q9124 -182 9165.5 -211.0Q9207 -240 9248.0 -280.0Q9289 -320 9319.5 -356.0Q9350 -392 9360 -406L9382 -389Q9365 -371 9332.0 -333.5Q9299 -296 9257.0 -255.5Q9215 -215 9171.5 -186.5Q9128 -158 9089 -158Q9080 -158 9072.0 -158.5Q9064 -159 9056 -160Q9009 -56 8917.0 -16.5Q8825 23 8709 23ZM9291 2Q9236 2 9208.5 -20.0Q9181 -42 9181 -76Q9181 -103 9188.0 -129.5Q9195 -156 9218.0 -197.0Q9241 -238 9288.0 -307.5Q9335 -377 9415 -490L9673 -853H9594Q9564 -853 9564 -866Q9564 -882 9602 -882H9693L9878 -1142Q9891 -1140 9912.5 -1138.5Q9934 -1137 9974 -1138Q9994 -1138 10017 -1142L9824 -882H10082Q10110 -882 10110 -868Q10110 -853 10085 -853H9802L9538 -497Q9444 -371 9387.0 -290.0Q9330 -209 9300.5 -162.0Q9271 -115 9260.5 -92.0Q9250 -69 9250 -58Q9250 -28 9300 -26Q9369 -27 9442.5 -71.5Q9516 -116 9584.0 -180.5Q9652 -245 9706.0 -307.5Q9760 -370 9790 -406L9812 -389Q9783 -355 9727.0 -291.0Q9671 -227 9598.5 -159.5Q9526 -92 9447.0 -45.0Q9368 2 9291 2ZM10749 5Q10695 5 10655.0 -16.5Q10615 -38 10615 -73Q10615 -100 10628.5 -137.0Q10642 -174 10689.0 -238.5Q10736 -303 10834 -413Q10912 -502 10943.0 -551.0Q10974 -600 10974 -624Q10974 -638 10963.0 -649.0Q10952 -660 10923 -660Q10899 -660 10862.0 -643.0Q10825 -626 10760 -577Q10682 -518 10576.5 -410.5Q10471 -303 10343 -141L10250 -19Q10226 -24 10193 -24Q10158 -24 10133.5 -20.5Q10109 -17 10098 -14Q10157 -86 10189.5 -126.0Q10222 -166 10241.5 -190.5Q10261 -215 10279.0 -238.5Q10297 -262 10326.0 -300.0Q10355 -338 10408 -408Q10466 -484 10494.5 -527.5Q10523 -571 10533.0 -593.5Q10543 -616 10543 -629Q10543 -660 10494 -660Q10469 -660 10427.0 -642.5Q10385 -625 10323 -576Q10254 -521 10149.5 -413.0Q10045 -305 9911 -141L9818 -19Q9804 -22 9789.5 -23.0Q9775 -24 9761 -24Q9725 -24 9700.5 -20.5Q9676 -17 9666 -14Q9778 -176 9853.0 -282.5Q9928 -389 9973.5 -453.0Q10019 -517 10041.5 -550.5Q10064 -584 10072.0 -598.5Q10080 -613 10081 -622Q10083 -651 10059 -651Q10045 -651 10015.0 -623.0Q9985 -595 9947.5 -553.0Q9910 -511 9874.0 -466.5Q9838 -422 9811 -389Q9804 -385 9793 -394Q9787 -403 9790 -406Q9819 -437 9855.5 -483.5Q9892 -530 9932.0 -576.5Q9972 -623 10014.0 -654.0Q10056 -685 10095 -685Q10124 -685 10152.5 -672.5Q10181 -660 10176 -613Q10175 -597 10166.0 -572.5Q10157 -548 10130 -510L9920 -218L9925 -207Q10065 -369 10162.0 -467.5Q10259 -566 10320 -609Q10378 -653 10421.5 -669.0Q10465 -685 10505 -685Q10569 -685 10596.5 -653.5Q10624 -622 10622 -584Q10620 -548 10611.0 -519.0Q10602 -490 10569 -439Q10656 -528 10725 -584Q10800 -645 10847.5 -665.0Q10895 -685 10936 -685Q11001 -685 11027.5 -653.5Q11054 -622 11053 -584Q11052 -544 11026.5 -488.5Q11001 -433 10939.5 -350.5Q10878 -268 10767 -147Q10715 -93 10705.0 -77.5Q10695 -62 10695 -49L10688 -48Q10688 -24 10761 -24Q10810 -24 10868.0 -59.0Q10926 -94 10984.5 -147.0Q11043 -200 11094.0 -255.5Q11145 -311 11180.0 -353.0Q11215 -395 11225 -406L11246 -389Q11234 -376 11197.5 -332.5Q11161 -289 11108.0 -232.5Q11055 -176 10993.0 -121.5Q10931 -67 10868.0 -31.0Q10805 5 10749 5ZM11216 2Q11152 2 11122.5 -33.0Q11093 -68 11093 -129Q11093 -196 11121.5 -272.0Q11150 -348 11216 -423Q11351 -580 11468.5 -632.5Q11586 -685 11689 -685Q11741 -685 11777.0 -663.0Q11813 -641 11813 -603Q11813 -574 11801 -544Q11833 -582 11855.5 -610.5Q11878 -639 11899 -665Q11925 -657 11959 -657Q11973 -657 11997.0 -658.0Q12021 -659 12034 -661L11697 -255Q11633 -179 11605.0 -131.5Q11577 -84 11577 -58Q11577 -26 11608 -26Q11662 -26 11720.0 -57.5Q11778 -89 11834.0 -138.5Q11890 -188 11939.0 -241.5Q11988 -295 12025.5 -340.5Q12063 -386 12083 -408L12103 -391Q12081 -366 12041.0 -319.0Q12001 -272 11949.5 -217.0Q11898 -162 11838.5 -112.0Q11779 -62 11716.5 -30.0Q11654 2 11593 2Q11493 2 11493 -60Q11493 -83 11501.5 -106.5Q11510 -130 11536.0 -167.5Q11562 -205 11614 -268L11604 -272Q11482 -122 11378.5 -60.0Q11275 2 11216 2ZM11220 -28Q11284 -28 11389.0 -102.5Q11494 -177 11641 -351Q11665 -380 11685.5 -405.0Q11706 -430 11725 -452Q11748 -487 11766.5 -525.0Q11785 -563 11785 -594Q11785 -625 11763.0 -639.5Q11741 -654 11715 -654Q11666 -654 11556.5 -583.5Q11447 -513 11316 -358Q11241 -268 11208.0 -198.0Q11175 -128 11175 -80Q11175 -28 11220 -28ZM12025 23Q11994 23 11945.0 15.0Q11896 7 11857.5 -19.0Q11819 -45 11819 -100Q11819 -150 11849.5 -182.5Q11880 -215 11917.0 -231.0Q11954 -247 11972 -247Q12013 -247 12013 -209Q12012 -193 11990.5 -179.5Q11969 -166 11943 -166Q11931 -166 11919.5 -174.5Q11908 -183 11901 -187Q11890 -176 11867.5 -154.5Q11845 -133 11845 -99Q11845 -61 11875.5 -42.5Q11906 -24 11944.0 -18.5Q11982 -13 12002 -13Q12044 -13 12107.0 -46.5Q12170 -80 12224.5 -159.0Q12279 -238 12295 -374Q12300 -422 12304.5 -507.0Q12309 -592 12336 -670Q12337 -673 12337 -679Q12299 -632 12255.0 -578.0Q12211 -524 12170.5 -474.0Q12130 -424 12101 -389Q12081 -365 12072.0 -358.0Q12063 -351 12064 -351Q12063 -351 12056.5 -350.5Q12050 -350 12046 -357Q12044 -362 12055.5 -376.0Q12067 -390 12080 -406Q12103 -432 12151.0 -489.0Q12199 -546 12252.5 -611.0Q12306 -676 12345 -726Q12351 -756 12363.0 -780.0Q12375 -804 12397 -804Q12437 -804 12437 -771Q12436 -752 12391 -700Q12364 -668 12362.0 -658.5Q12360 -649 12360 -634Q12359 -598 12367.5 -544.5Q12376 -491 12386.0 -432.5Q12396 -374 12399 -321Q12402 -242 12381 -184Q12397 -182 12408 -182Q12440 -182 12481.5 -211.0Q12523 -240 12564.0 -280.0Q12605 -320 12635.5 -356.0Q12666 -392 12676 -406L12698 -389Q12681 -371 12648.0 -333.5Q12615 -296 12573.0 -255.5Q12531 -215 12487.5 -186.5Q12444 -158 12405 -158Q12396 -158 12388.0 -158.5Q12380 -159 12372 -160Q12325 -56 12233.0 -16.5Q12141 23 12025 23Z",0,-1595,12698,787]];
+function initFallback(surface,letters){
+  const c=surface.getContext('2d'),a=document.createElement('canvas');
+  drawLetters(a,Path2D,letters);
+  const {sin,cos,PI,pow,min,max}=Math,T=PI*2,sat=x=>min(1,max(0,x));
+  let seed=77;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  // Keep the repeatedly sampled lights independent of the large calligraphy atlas.
+  const lights=document.createElement('canvas');
+  lights.width=256;lights.height=64;
+  const g=lights.getContext('2d');
+  ['#a5ccff','#0dd6b8','#be46eb','#ffffff'].forEach((color,i)=>{
+    let x=32+64*i,b=g.createRadialGradient(x,32,0,x,32,31);
+    b.addColorStop(0,color);b.addColorStop(.4,color+'50');b.addColorStop(1,'transparent');
+    g.fillStyle=b;g.fillRect(x-32,0,64,64);
+  });
+  function glow(x,y,w,h,k=0){
+    c.drawImage(lights,64*k,0,64,64,x-w,y-h,w*2,h*2);
+  }
+  const dust=[],snow=[];
+  for(let i=0;i<9200;i++){
+    let h=1-pow(rand(),.61),u=rand()*T,r=rand();
+    if(i%3)h=.022+Math.floor(h*11)*.086+.084*(1-r)**2+.011*sin(8*u)+.027*rand();
+    dust.push([h,369*pow(max(0,1-h),.84)*(.28+.69*r+.045*sin(11*u)),u,1+2*rand()**3]);
+  }
+  for(let i=0;i<210;i++)snow.push([rand(),rand(),rand(),rand()*T]);
+  return ()=>{
+    const s=min(surface.width/900,surface.height/1080),W=surface.width/s,H=surface.height/s;
+    const E=.46*(H-1080),L=sat((1370-W)/340),P=sat((t-1.78)/5.73),rot=(t-11.5)*.191+turn;
+    c.setTransform(s,0,0,s,surface.width/2,E*s);
+    c.globalCompositeOperation='source-over';c.imageSmoothingQuality='low';c.globalAlpha=1;
+    let grad=c.createLinearGradient(0,-E,0,H-E),horizon=(E+722)/H;
+    grad.addColorStop(0,'#020415');grad.addColorStop(horizon,'#172d47');
+    grad.addColorStop(horizon+.02,'#102236');grad.addColorStop(1,'#050a1f');
+    c.fillStyle=grad;c.fillRect(-W/2,-E,W,H);
+    for(let j=0;j<2;j++){
+      c.beginPath();c.moveTo(-W/2,722);
+      for(let i=-20;i<=20;i++)c.lineTo(i*W/40,710-Math.abs(i)*(3.5+1.2*sin(i*9+j)-j));
+      c.lineTo(W/2,722);c.fillStyle=j?'#0b1424':'#152339';c.fill();
+    }
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<100;i++){
+      let u=i/100,x=W*(u-.5),m=sin(15*u+.31*t)+.26*cos(32*u-.5*t);
+      let y=(.117+.044*m+.093*u)*(.95*E+1080);
+      c.globalAlpha=(1+sin(i*18+t)*.22)*(.032+.041*u)*sat((Math.abs(u-.5)-.07)*6);
+      glow(x,y-E,W*.081,117,1);glow(x,y-E-67,W*.07,159,2);
+      c.globalAlpha*=.38;
+      glow(x,H-E-1.2*y,W*.126,108,1);glow(x,H-E-.74*y,W*.102,95,2);
+    }
+    c.fillStyle='#bddfff';
+    for(const [u,v,z,p] of snow){
+      let x=(u-.5)*W+31*sin(.39*t+p),y=((v+t*(.011+.027*z))%1)*H-E;
+      c.globalAlpha=.33+.2*cos(t+p);
+      if(z>.79)glow(x,y,9,9,3);else c.fillRect(x,y,2,2);
+    }
+    for(let i=0;i<6;i++){
+      let d=(t-1.78-.94*i)%5.62,r=214+129*d;
+      if(d<0)continue;
+      c.globalAlpha=.39*sat(d*4)*sat(1-d/5.62);
+      for(let j=0;j<460;j++){
+        let u=j*2.4+.08*t,v=r+6*sin(j*97);
+        c.fillRect(v*cos(u),891+.1*v*sin(u),2,2);
+      }
+    }
+    if(P)for(let i=0;i<dust.length;i++){
+      let [h,r,u,b]=dust[i];
+      if(h>P)continue;
+      let k=u+rot,z=sin(k),x=r*cos(k),y=862-690*h+.098*r*z;
+      c.globalAlpha=(.49+.27*z+.23*sin(2*t+u+142*h))*sat(24*(P-h));
+      c.fillRect(x,y,b,b);
+      if(i%29===0){glow(x,y,15,15);if(i%7===0){c.fillRect(x-5,y,12,1);c.fillRect(x,y-5,1,12)}}
+    }
+    let x,y,z;
+    function spiral(h){
+      let u=T*(.315+5.94*h)+.38*turn+.042*max(0,t-7.5),r=405*(1-h)**.855;
+      z=sin(u);x=r*cos(u);y=864-710*h+.085*r*z;
+    }
+    spiral(0);
+    c.strokeStyle='#e6f6ff';
+    for(let i=0;i<P*720;){
+      c.beginPath();c.moveTo(x,y);
+      for(let j=0;j<15&&i<P*720;j++){spiral(min(P,++i/720));c.lineTo(x,y)}
+      c.globalAlpha=.55+.43*z;c.lineWidth=(2.2+z)*(1-i/1100);c.stroke();
+      c.globalAlpha*=.12;c.lineWidth=8;c.stroke();
+    }
+    if(t<1.78){
+      let f=sat(t/.78),b=sat(t-.78);
+      x=(-172+139*f)*(1-b)+x*b;
+      y=(730+43*f-101*sin(f*PI))*(1-b)+y*b-177*sin(b*PI);
+    }
+    c.globalAlpha=.68+.23*sin(3*t);glow(x,y,115,115);
+    glow(x,y,159,3,3);glow(x,y,3,130,3);
+    c.save();c.translate(x,y);c.rotate(.09*sin(t));c.globalAlpha=1;
+    const R=54-14*P;
+    for(let j=0;j<10;j++){
+      c.beginPath();c.moveTo(0,0);
+      for(let i=j;i<=j+1;i++){
+        let r=i%2?R*.414:R;c.lineTo(r*sin(PI*i/5),-r*cos(PI*i/5));
+      }
+      c.fillStyle=j%2?'#ffffff':'#5184b3';c.fill();c.lineWidth=1;c.stroke();
+    }
+    c.restore();
+    c.globalCompositeOperation='source-over';
+    for(let i=0;i<26&&t>7.6;i++){
+      let h=.09+.73*i/26,u=i*2.4+rot,r=351*(1-h)**.84;
+      x=r*cos(u);y=862-690*h+.098*r*sin(u);
+      c.globalAlpha=sat((t-7.6-h*.57)*1.5)*(.63+.37*sin(u));
+      c.fillStyle=['#ee3352','#ffbc4b','#19bf9e'][i%3];
+      c.beginPath();c.arc(x,y,9-3*h,0,T);c.fill();
+      c.fillStyle='#ffdf95';c.fillRect(x-2,y-11+3*h,4,4);
+      glow(x-2,y-3,4,4,3);
+    }
+    c.globalCompositeOperation='lighter';
+    const q=300-10*L,w=696+52*L;
+    c.imageSmoothingQuality='high';c.globalAlpha=sat((t+.26)/.86);
+    c.drawImage(a,512,365,1024,350,-W*.459,178-85*L-.42*E-q*.1595,q,q*.319);
+    c.globalAlpha=sat((t-8.54)/.86);
+    c.drawImage(a,0,0,2048,350,-w/2,989+.48*E-w*.0855,w,w*.171);
+  };
+}
+
+let canvas=document.querySelector('#night');
+const buttons=document.querySelector('#actions');
+const musicButton=document.querySelector('#music');
+const playButton=document.querySelector('#play');
+const again=document.querySelector('#again');
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let running=!reduced, sound=false, t=reduced?12:0, frame=0, t0=0, prev=0;
+let turn=0, goal=0, startDrag=null, timeout=0;
+const track=document.querySelector('#bells');
+const promptMusic=document.querySelector('#startMusic');
+let requested=!reduced, playId=0, simple=false, seen=false, showHint=reduced;
+function syncHint(){
+  promptMusic.hidden=!showHint;
+  promptMusic.querySelector('span').textContent=running?'轻触开启音乐':'轻触播放动画和音乐';
+}
+function initGraphics(gl){
+  const source=createScene();
+  const shader=(type,code,name)=>{
+    const s=gl.createShader(type);
+    gl.shaderSource(s,'#version 300 es\nprecision highp float;\nprecision highp int;\n'+code);
+    gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(name+' '+gl.getShaderInfoLog(s));
+    return s;
+  };
+  let atlasCanvas=document.createElement('canvas');
+  drawLetters(atlasCanvas,Path2D,letters);
+  const tex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlasCanvas);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  const passes=source.map(({name,vs,fs,vertices,mode,count,blend})=>{
+    const program=gl.createProgram();
+    gl.attachShader(program,shader(gl.VERTEX_SHADER,vs,name));
+    gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs,name));
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(name+' '+gl.getProgramInfoLog(program));
+    const vao=gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    if(vertices.length){
+      const buffer=gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+      for(let i=0;i<2;i++){
+        gl.enableVertexAttribArray(i);
+        gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16);
+      }
+    }
+    const loc=name=>gl.getUniformLocation(program,name);
+    const size=loc('view'),s=loc('scale'),clock=loc('time'),rot=loc('turn');
+    gl.useProgram(program);
+    gl.uniform1i(loc('atlas'),0);
+    return (width,height,scale)=>{
+      gl.useProgram(program);
+      gl.bindVertexArray(vao);
+      gl.uniform2f(size,width/scale,height/scale);
+      gl.uniform1f(s,scale);
+      gl.uniform1f(clock,t);
+      gl.uniform1f(rot,turn);
+      if(blend==='none')gl.disable(gl.BLEND);
+      else {
+        gl.enable(gl.BLEND);
+        if(blend==='add')gl.blendFunc(gl.ONE,gl.ONE);
+        else gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+      }
+      gl.drawArrays(gl[mode],0,count);
+    };
+  });
+  gl.disable(gl.DEPTH_TEST);
+  return ()=>{
+    const w=canvas.width,h=canvas.height,scale=Math.min(w/900,h/1080);
+    gl.viewport(0,0,w,h);
+    for(const pass of passes)pass(w,h,scale);
+  };
+}
+let draw=()=>{};
+function resize(){
+  const w=Math.max(1,innerWidth), h=Math.max(1,innerHeight);
+  const ratio=Math.min(2.75,Math.max(devicePixelRatio||1,Math.min(1.5,1080/h)),Math.sqrt((simple?870000:matchMedia("(pointer: coarse)").matches?1700000:3750000)/(w*h)));
+  canvas.width=Math.round(w*ratio);
+  canvas.height=Math.round(h*ratio);
+  draw();
+}
+function labels(){
+  syncHint();
+  for(const [b,pressed,label,key] of [[playButton,running,running?'暂停':'继续播放','空格'],[musicButton,sound,sound?'关闭配乐':'开启配乐','M']]){
+    b.setAttribute('aria-pressed',String(pressed));
+    b.setAttribute('aria-label',label);
+    b.title=label+' ('+key+')';
+  }
+}
+function reveal(){
+  buttons.classList.add('reveal');
+  clearTimeout(timeout);
+  if(running)timeout=setTimeout(()=>buttons.classList.remove('reveal'),2400);
+}
+function music(){
+  const attempt=++playId;
+  if(!requested||!running||document.hidden){track.pause();return;}
+  try{track.currentTime=t%20;}catch{}
+  function refused(){
+    if(attempt!==playId||document.hidden||!running)return;
+    requested=sound=false;
+    showHint=true;
+    labels();
+  }
+  try{
+    const playing=track.play();
+    if(playing)playing.then(()=>{
+      if(attempt===playId){sound=true;showHint=false;labels();}
+    }).catch(refused);
+  }catch{refused();}
+}
+function openMusic(){
+  if(!running){t0=0;running=true;if(reduced&&!seen)t=0;}
+  seen=true;showHint=false;requested=true;labels();music();refresh();
+  buttons.classList.remove('reveal');
+}
+track.addEventListener('playing',()=>{
+  if(requested){sound=true;showHint=false;labels();}
+});
+promptMusic.addEventListener('click',openMusic);
+function tick(now){
+  frame=0;
+  if(document.hidden)return;
+  const dt=prev?Math.min((now-prev)*.001,.1):1/60;
+  prev=now;
+  if(running){
+    if(!t0)t0=now-t*1000;
+    t=(now-t0)/1000;
+  }
+  turn+=(goal-turn)*(1-Math.exp(-dt*16));
+  draw();
+  if(running||Math.abs(goal-turn)>.0002)frame=requestAnimationFrame(tick);
+}
+function refresh(){
+  if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);
+}
+function play(){
+  running=!running;t0=0;seen=true;labels();reveal();music();refresh();
+}
+function restart(){
+  running=true;t0=0;t=0;goal=turn=0;seen=true;if(showHint)requested=true;labels();music();refresh();
+  buttons.classList.remove('reveal');
+}
+function soundToggle(){
+  if(!requested){openMusic();return;}
+  requested=sound=showHint=false;labels();music();reveal();
+}
+function start(){
+  try{
+    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
+    if(!gl)throw Error('WebGL 2 unavailable');
+    draw=initGraphics(gl);
+  }catch(err){
+    simple=true;
+    const surface=document.createElement('canvas');
+    surface.id='simple';
+    surface.setAttribute('aria-label',canvas.getAttribute('aria-label'));
+    canvas.replaceWith(surface);canvas=surface;
+    draw=initFallback(surface,letters);
+  }
+  resize();labels();refresh();music();
+}
+start();
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frame);frame=0;track.pause()});
+canvas.addEventListener('webglcontextrestored',()=>{t0=0;start()});
+canvas.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  startDrag={x:e.clientX,y:e.clientY,angle:goal};
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!e.isPrimary)return;
+  if(startDrag){
+    goal=startDrag.angle-6*(e.clientX-startDrag.x)/Math.min(innerWidth,innerHeight);
+    refresh();
+  }else if(e.pointerType==='mouse')reveal();
+});
+canvas.addEventListener('pointerup',e=>{
+  if(!startDrag||!e.isPrimary)return;
+  if(Math.hypot(e.clientX-startDrag.x,e.clientY-startDrag.y)<6&&!showHint)reveal();
+  startDrag=null;
+});
+canvas.addEventListener('pointercancel',()=>startDrag=null);
+canvas.addEventListener('click',()=>{if(showHint)openMusic();});
+for(const b of buttons.querySelectorAll('button')){
+  b.addEventListener('click',e=>{if(e.detail)b.blur()});
+}
+musicButton.addEventListener('click',soundToggle);
+playButton.addEventListener('click',play);
+again.addEventListener('click',restart);
+window.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='BUTTON'&&e.code==='Space')return;
+  if(e.code==='Space'){e.preventDefault();play();}
+  if(e.code==='KeyR')restart();
+  if(e.code==='KeyM')soundToggle();
+});
+document.addEventListener('visibilitychange',()=>{
+  t0=prev=0;
+  if(document.hidden){cancelAnimationFrame(frame);frame=0;}
+  else refresh();
+  music();
+});
+window.addEventListener('resize',resize);
+</script>
+<!--
+Lettering converted to vector outlines from Pinyon Script:
+https://github.com/google/fonts/tree/main/ofl/pinyonscript
+
+Copyright 2024 The Pinyon Project Authors (https://github.com/SorkinType/Pinyon)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+</body>
+</html>
